@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Admin Dashboard</h1>
+    <p class="text-muted small mb-0">Catalog management, platform statistics, and administrative audit log.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.manage_users') }}" class="btn btn-bw-outline btn-sm px-3">Manage Users</a>
+    <a href="{{ url_for('admin.create_book') }}" class="btn btn-bw-primary btn-sm px-3">Add New Book</a>
+  </div>
+</div>
+
+<!-- Platform Summary Metrics -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="bw-stat-box">
+      <div class="bw-stat-value">{{ total_books }}</div>
+      <div class="bw-stat-label">Total Books</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="bw-stat-box">
+      <div class="bw-stat-value">{{ total_users }}</div>
+      <div class="bw-stat-label">Registered Users</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="bw-stat-box">
+      <div class="bw-stat-value">{{ total_reviews }}</div>
+      <div class="bw-stat-label">Total Reviews</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="bw-stat-box">
+      <div class="bw-stat-value">{{ "%.2f"|format(avg_platform_rating) }} ★</div>
+      <div class="bw-stat-label">Average Book Rating</div>
+    </div>
+  </div>
+</div>
+
+<!-- Restrained Analytics Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="bw-panel p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Books by Genre (Top 12)</h2>
+      <canvas id="genreChart" height="220" aria-label="Chart of books by genre"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="bw-panel p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Monthly Registrations</h2>
+      <canvas id="regChart" height="220" aria-label="Chart of monthly user registrations"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-3">
+    <div class="bw-panel p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Review Activity</h2>
+      <canvas id="ratingChart" height="220" aria-label="Chart of review ratings distribution"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Searchable & Filterable Book Management Table -->
+<div class="bw-panel p-4 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
+    <h2 class="h5 fw-bold mb-0">Catalog Management ({{ pagination.total }})</h2>
+    <form method="get" action="{{ url_for('admin.dashboard') }}" class="d-flex flex-wrap gap-2">
+      <input type="search" name="q" value="{{ search_q }}" class="form-control form-control-sm" style="width: 220px;" placeholder="Search title, author, ISBN" aria-label="Search books in admin">
+      <select name="genre" class="form-select form-select-sm" style="width: 180px;" aria-label="Filter books by genre">
+        <option value="">All Genres</option>
+        {% for g in all_genres %}
+          <option value="{{ g }}" {% if genre_filter == g %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-bw-primary btn-sm">Filter</button>
+      {% if search_q or genre_filter %}
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-bw-outline btn-sm">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small">
+      <thead class="table-light">
+        <tr>
+          <th scope="col">Title</th>
+          <th scope="col">Author</th>
+          <th scope="col">Genre</th>
+          <th scope="col">Language</th>
+          <th scope="col">Year</th>
+          <th scope="col">Rating</th>
+          <th scope="col" class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for book in books %}
+          <tr>
+            <td>
+              <a href="{{ url_for('main.book_detail', book_id=book.id) }}" class="fw-semibold text-decoration-none">
+                {{ book.title }}
+              </a>
+            </td>
+            <td>{{ book.author }}</td>
+            <td>{{ book.genre }}</td>
+            <td>{{ book.language }}</td>
+            <td>{{ book.pub_year or "—" }}</td>
+            <td>
+              {% if book.average_rating > 0 %}
+                {{ "%.1f"|format(book.average_rating) }} ★ <span class="text-muted">({{ book.total_ratings_count }})</span>
+              {% else %}
+                <span class="text-muted">None</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{{ url_for('main.book_detail', book_id=book.id) }}" class="btn btn-sm btn-bw-outline me-1">View</a>
+              <a href="{{ url_for('admin.edit_book', book_id=book.id) }}" class="btn btn-sm btn-bw-outline me-1">Edit</a>
+              <form method="post" action="{{ url_for('admin.delete_book', book_id=book.id) }}" class="d-inline" onsubmit="return confirm('Delete {{ book.title|e }}? This also removes its reviews.');">
+                {{ action_form.hidden_tag() }}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">No books match the current admin filter.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.pages > 1 %}
+    <nav aria-label="Admin catalog pagination" class="mt-3">
+      <ul class="pagination pagination-sm justify-content-center mb-0">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('admin.dashboard', page=pagination.prev_num, q=search_q, genre=genre_filter) if pagination.has_prev else '#' }}">Previous</a>
+        </li>
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+          {% if p %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+              <a class="page-link" href="{{ url_for('admin.dashboard', page=p, q=search_q, genre=genre_filter) }}">{{ p }}</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('admin.dashboard', page=pagination.next_num, q=search_q, genre=genre_filter) if pagination.has_next else '#' }}">Next</a>
+        </li>
+      </ul>
+    </nav>
+  {% endif %}
+</div>
+
+<!-- Recent Admin Activity Audit Log -->
+<div class="bw-panel p-4">
+  <h2 class="h5 fw-bold mb-3">Recent Admin Activity Log</h2>
+  {% if recent_logs %}
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Timestamp (UTC)</th>
+            <th scope="col">Admin</th>
+            <th scope="col">Action</th>
+            <th scope="col">Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in recent_logs %}
+            <tr>
+              <td class="text-muted">{{ entry.timestamp.strftime("%Y-%m-%d %H:%M") }}</td>
+              <td class="fw-semibold">{{ entry.admin.username }}</td>
+              <td><span class="badge bg-light text-dark border">{{ entry.action }}</span></td>
+              <td>{{ entry.details }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted mb-0 small">No administrative actions recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    if (typeof Chart === "undefined") return;
+
+    const genreCtx = document.getElementById("genreChart");
+    if (genreCtx) {
+      new Chart(genreCtx, {
+        type: "bar",
+        data: {
+          labels: {{ genre_labels|tojson }},
+          datasets: [{
+            label: "Books",
+            data: {{ genre_counts|tojson }},
+            backgroundColor: "#243447",
+            borderRadius: 3
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    const regCtx = document.getElementById("regChart");
+    if (regCtx) {
+      new Chart(regCtx, {
+        type: "bar",
+        data: {
+          labels: {{ reg_months|tojson }},
+          datasets: [{
+            label: "Users",
+            data: {{ reg_counts|tojson }},
+            backgroundColor: "#4F7C78",
+            borderRadius: 3
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } } }
+        }
+      });
+    }
+
+    const ratingCtx = document.getElementById("ratingChart");
+    if (ratingCtx) {
+      new Chart(ratingCtx, {
+        type: "bar",
+        data: {
+          labels: ["1★", "2★", "3★", "4★", "5★"],
+          datasets: [{
+            label: "Reviews",
+            data: {{ rating_counts|tojson }},
+            backgroundColor: "#C5A46D",
+            borderRadius: 3
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 } } }
+        }
+      });
+    }
+  })();
+</script>
+{% endblock %}

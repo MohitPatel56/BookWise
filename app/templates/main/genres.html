@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Genres — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h1 class="h3 fw-bold mb-1">Browse by Genre</h1>
+  <p class="text-muted small mb-0">Explore {{ genre_rows|length }} curated book categories across fiction, non-fiction, and world literature.</p>
+</div>
+
+{% if genre_rows %}
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3">
+    {% for genre_name, count in genre_rows %}
+      <div class="col">
+        <a href="{{ url_for('main.explore', genre=genre_name) }}" class="bw-genre-link h-100">
+          <span>{{ genre_name }}</span>
+          <span class="bw-genre-count">{{ count }} book{% if count != 1 %}s{% endif %}</span>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="bw-panel p-5 text-center">
+    <p class="text-muted mb-0">No genres available in the catalog yet.</p>
+  </div>
+{% endif %}
+{% endblock %}

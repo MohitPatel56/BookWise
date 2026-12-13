@@ -1,0 +1,20 @@
+{% if book.effective_cover_url %}
+  <img
+    src="{{ book.effective_cover_url }}"
+    alt="Cover of {{ book.title }} by {{ book.author }}"
+    class="bw-cover-img"
+    loading="lazy"
+    onerror="handleBookCoverError(this)"
+  >
+  <div class="bw-cover-fallback d-none" aria-hidden="true">
+    <span class="bw-cover-fallback-genre">{{ book.genre }}</span>
+    <span class="bw-cover-fallback-title">{{ book.title }}</span>
+    <span class="bw-cover-fallback-author">{{ book.author }}</span>
+  </div>
+{% else %}
+  <div class="bw-cover-fallback" role="img" aria-label="Cover placeholder for {{ book.title }} by {{ book.author }}">
+    <span class="bw-cover-fallback-genre">{{ book.genre }}</span>
+    <span class="bw-cover-fallback-title">{{ book.title }}</span>
+    <span class="bw-cover-fallback-author">{{ book.author }}</span>
+  </div>
+{% endif %}

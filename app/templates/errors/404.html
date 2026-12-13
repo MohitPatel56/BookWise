@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}404 Page Not Found — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="bw-panel p-5 text-center my-5">
+  <div class="display-4 fw-bold text-muted">404</div>
+  <h1 class="h3 fw-bold mt-2">Chapter Not Found</h1>
+  <p class="text-muted small mb-4">The page or book you're looking for doesn't exist or was moved.</p>
+  <a href="{{ url_for('main.index') }}" class="btn btn-bw-primary btn-sm px-3">Browse Catalog</a>
+</div>
+{% endblock %}

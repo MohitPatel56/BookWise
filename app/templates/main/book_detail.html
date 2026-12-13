@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Breadcrumb" class="mb-3 small">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('main.explore', genre=book.genre) }}">{{ book.genre }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ book.title }}</li>
+  </ol>
+</nav>
+
+<div class="bw-panel p-4 mb-4">
+  <div class="row g-4 align-items-start">
+    <div class="col-md-4 col-lg-3 text-center">
+      <div class="bw-book-3d-stage">
+        <div id="bw-book-3d" class="bw-book-3d" aria-label="Interactive 3D book preview for {{ book.title }}">
+          <div class="bw-book-3d-front">
+            {% include "partials/_book_cover.html" %}
+          </div>
+          <div class="bw-book-3d-spine" aria-hidden="true">
+            <span class="bw-book-3d-spine-text">{{ book.title }}</span>
+          </div>
+          <div class="bw-book-3d-pages" aria-hidden="true"></div>
+          <div class="bw-book-3d-back" aria-hidden="true"></div>
+        </div>
+        <div class="bw-book-3d-shadow" aria-hidden="true"></div>
+        <button id="bw-toggle-3d-angle" type="button" class="btn btn-bw-outline btn-sm mt-2" aria-pressed="false">
+          <i class="bi bi-badge-3d me-1" aria-hidden="true"></i>Inspect Spine &amp; Angle
+        </button>
+      </div>
+    </div>
+
+    <div class="col-md-8 col-lg-9">
+      <div class="bw-book-genre mb-1">{{ book.genre }}</div>
+      <h1 class="h2 fw-bold mb-1">{{ book.title }}</h1>
+      <p class="text-muted mb-3">by <strong class="text-dark">{{ book.author }}</strong></p>
+
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-3 pb-3 border-bottom">
+        <div class="d-flex align-items-center gap-1">
+          <i class="bi bi-star-fill bw-star-filled" aria-hidden="true"></i>
+          {% if book.average_rating > 0 %}
+            <strong class="fs-5">{{ "%.2f"|format(book.average_rating) }}</strong>
+            <span class="text-muted small">({{ book.total_ratings_count }} rating{% if book.total_ratings_count != 1 %}s{% endif %} &middot; {{ book.review_count }} BookWise review{% if book.review_count != 1 %}s{% endif %})</span>
+          {% else %}
+            <span class="text-muted small">No ratings yet</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <p class="mb-4" style="max-width: 72ch;">{{ book.description }}</p>
+
+      <!-- Bibliographic Metadata -->
+      <dl class="row small text-muted mb-4">
+        <dt class="col-4 col-sm-3 col-lg-2">Language</dt>
+        <dd class="col-8 col-sm-9 col-lg-4 text-dark">{{ book.language }}</dd>
+
+        {% if book.pub_year %}
+          <dt class="col-4 col-sm-3 col-lg-2">Published</dt>
+          <dd class="col-8 col-sm-9 col-lg-4 text-dark">{{ book.pub_year }}</dd>
+        {% endif %}
+
+        {% if book.publisher %}
+          <dt class="col-4 col-sm-3 col-lg-2">Publisher</dt>
+          <dd class="col-8 col-sm-9 col-lg-4 text-dark">{{ book.publisher }}</dd>
+        {% endif %}
+
+        {% if book.pages %}
+          <dt class="col-4 col-sm-3 col-lg-2">Pages</dt>
+          <dd class="col-8 col-sm-9 col-lg-4 text-dark">{{ book.pages }}</dd>
+        {% endif %}
+
+        {% if book.isbn %}
+          <dt class="col-4 col-sm-3 col-lg-2">ISBN</dt>
+          <dd class="col-8 col-sm-9 col-lg-4 text-dark">{{ book.isbn }}</dd>
+        {% endif %}
+      </dl>
+
+      <!-- Favorites & Reading List Actions -->
+      <div class="d-flex flex-wrap gap-2">
+        {% if current_user.is_authenticated %}
+          <form method="post" action="{{ url_for('main.toggle_favorite', book_id=book.id) }}" class="d-inline">
+            {{ action_form.hidden_tag() }}
+            <input type="hidden" name="next" value="{{ url_for('main.book_detail', book_id=book.id) }}">
+            <button type="submit" class="btn btn-sm {% if is_favorite %}btn-danger{% else %}btn-bw-outline{% endif %}">
+              <i class="bi {% if is_favorite %}bi-heart-fill{% else %}bi-heart{% endif %} me-1" aria-hidden="true"></i>
+              {% if is_favorite %}Favorited{% else %}Add to Favorites{% endif %}
+            </button>
+          </form>
+
+          <form method="post" action="{{ url_for('main.toggle_reading_list', book_id=book.id) }}" class="d-inline">
+            {{ action_form.hidden_tag() }}
+            <input type="hidden" name="next" value="{{ url_for('main.book_detail', book_id=book.id) }}">
+            <button type="submit" class="btn btn-sm {% if in_reading_list %}btn-bw-primary{% else %}btn-bw-outline{% endif %}">
+              <i class="bi {% if in_reading_list %}bi-bookmark-check-fill{% else %}bi-bookmark-plus{% endif %} me-1" aria-hidden="true"></i>
+              {% if in_reading_list %}In Reading List{% else %}Save to Reading List{% endif %}
+            </button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login', next=url_for('main.book_detail', book_id=book.id)) }}" class="btn btn-bw-primary btn-sm">
+            Sign in to Save or Review
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Ratings Breakdown & Review Form -->
+  <div class="col-lg-5">
+    <div class="bw-panel p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Community Rating Breakdown</h2>
+      {% set dist = book.rating_distribution %}
+      {% for star in [5, 4, 3, 2, 1] %}
+        {% set count = dist[star] %}
+        {% set pct = ((count / book.review_count) * 100)|round|int if book.review_count > 0 else 0 %}
+        <div class="d-flex align-items-center gap-2 mb-2 small">
+          <span style="width: 44px;">{{ star }} <i class="bi bi-star-fill bw-star-filled" aria-hidden="true"></i></span>
+          <div class="progress flex-grow-1" style="height: 8px; background-color: #f0ede5;" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ star }} star reviews">
+            <div class="progress-bar" style="width: {{ pct }}%; background-color: var(--bw-gold);"></div>
+          </div>
+          <span class="text-muted text-end" style="width: 30px;">{{ count }}</span>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="bw-panel p-4">
+      <h2 class="h5 fw-bold mb-3">
+        {% if existing_review %}Edit Your Review{% else %}Write a Review{% endif %}
+      </h2>
+      {% if current_user.is_authenticated %}
+        <form method="post" action="{{ url_for('main.book_detail', book_id=book.id) }}" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            {{ form.rating.label(class="form-label small fw-semibold") }}
+            {{ form.rating(class="form-select" + (" is-invalid" if form.rating.errors else "")) }}
+            {% for err in form.rating.errors %}
+              <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="mb-3">
+            {{ form.review_text.label(class="form-label small fw-semibold") }}
+            {{ form.review_text(class="form-control" + (" is-invalid" if form.review_text.errors else ""), rows=4, placeholder="Share what stood out to you (5–2000 characters)...", minlength=5, maxlength=2000, required=True) }}
+            <div id="review-char-count" class="form-text text-end">0 / 2000 characters</div>
+            {% for err in form.review_text.errors %}
+              <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          {{ form.submit(class="btn btn-bw-primary btn-sm px-3") }}
+        </form>
+        {% if existing_review %}
+          <form method="post" action="{{ url_for('main.delete_review', book_id=book.id) }}" class="mt-2">
+            {{ action_form.hidden_tag() }}
+            <button type="submit" class="btn btn-outline-danger btn-sm">Delete My Review</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <p class="text-muted small mb-3">Sign in to rate and review this book.</p>
+        <a href="{{ url_for('auth.login', next=url_for('main.book_detail', book_id=book.id)) }}" class="btn btn-bw-primary btn-sm">Sign In to Review</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Community Reviews -->
+  <div class="col-lg-7">
+    <div class="bw-panel p-4">
+      <h2 class="h5 fw-bold mb-3">Reader Reviews ({{ book.review_count }})</h2>
+      {% if book.reviews %}
+        <div class="vstack gap-3">
+          {% for rev in book.reviews %}
+            <article class="border-bottom pb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <div>
+                  <strong>{{ rev.user.username }}</strong>
+                  <span class="ms-2 small" aria-label="{{ rev.rating }} out of 5 stars">
+                    {% for i in range(1, 6) %}
+                      <i class="bi {% if i <= rev.rating %}bi-star-fill bw-star-filled{% else %}bi-star bw-star-empty{% endif %}" aria-hidden="true"></i>
+                    {% endfor %}
+                  </span>
+                </div>
+                <time class="small text-muted" datetime="{{ rev.timestamp.isoformat() }}">
+                  {{ rev.timestamp.strftime("%b %d, %Y") }}
+                </time>
+              </div>
+              <p class="mb-0 small">{{ rev.review_text }}</p>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center py-4 text-muted small">
+          No community reviews yet. Be the first reader to share your thoughts.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Similar Books -->
+{% if similar_books %}
+<section class="mt-5" aria-labelledby="similar-heading">
+  <h2 id="similar-heading" class="h4 fw-bold mb-3">Readers Also Enjoyed</h2>
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4">
+    {% for item in similar_books %}
+      {% set book = item.book %}
+      {% set rec_reason = item.reason %}
+      <div class="col">
+        {% include "partials/_book_card.html" %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

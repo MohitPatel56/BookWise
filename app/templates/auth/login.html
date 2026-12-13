@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Login — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center my-4">
+  <div class="col-md-6 col-lg-5">
+    <div class="bw-panel p-4 p-md-5">
+      <div class="mb-4">
+        <h1 class="h3 fw-bold mb-1">Sign in to {{ app_name }}</h1>
+        <p class="text-muted small mb-0">Access your reading list, favorites, and personalized recommendations.</p>
+      </div>
+
+      <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+          {{ form.identifier.label(class="form-label small fw-semibold") }}
+          {{ form.identifier(class="form-control" + (" is-invalid" if form.identifier.errors else ""), placeholder="Username or email", required=True) }}
+          {% for err in form.identifier.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between">
+            {{ form.password.label(class="form-label small fw-semibold") }}
+            <a href="{{ url_for('auth.forgot_password') }}" class="small text-decoration-none">Forgot password?</a>
+          </div>
+          {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Enter your password", required=True) }}
+          {% for err in form.password.errors %}
+            <div class="invalid-feedback">{{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-check mb-4">
+          {{ form.remember_me(class="form-check-input") }}
+          {{ form.remember_me.label(class="form-check-label small") }}
+        </div>
+
+        <div class="d-grid mb-3">
+          {{ form.submit(class="btn btn-bw-primary") }}
+        </div>
+      </form>
+
+      <div class="text-center small text-muted">
+        New to {{ app_name }}? <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none">Create an account</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}My Reading List — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">My Reading List</h1>
+    <p class="text-muted small mb-0">{{ books|length }} saved book{% if books|length != 1 %}s{% endif %} to read next.</p>
+  </div>
+  <a href="{{ url_for('main.explore') }}" class="btn btn-bw-outline btn-sm">Explore Books</a>
+</div>
+
+{% if books %}
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4">
+    {% for book in books %}
+      <div class="col d-flex flex-column gap-2">
+        {% set rec_reason = None %}
+        <div class="flex-grow-1">
+          {% include "partials/_book_card.html" %}
+        </div>
+        <form method="post" action="{{ url_for('main.toggle_reading_list', book_id=book.id) }}">
+          {{ action_form.hidden_tag() }}
+          <input type="hidden" name="next" value="{{ url_for('main.reading_list_page') }}">
+          <button type="submit" class="btn btn-bw-outline btn-sm w-100">Remove from List</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="bw-panel p-5 text-center">
+    <i class="bi bi-bookmark fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
+    <h2 class="h5 fw-bold">Your reading list is empty</h2>
+    <p class="text-muted small mb-3">Save books you want to read next from any book page.</p>
+    <a href="{{ url_for('main.explore') }}" class="btn btn-bw-primary btn-sm">Browse Catalog</a>
+  </div>
+{% endif %}
+{% endblock %}

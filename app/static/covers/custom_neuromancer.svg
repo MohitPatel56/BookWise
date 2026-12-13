@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 440" width="300" height="440">
+  <rect width="300" height="440" fill="#F3F0E8"/>
+  <rect x="0" y="0" width="12" height="440" fill="#243447"/>
+  <rect x="24" y="24" width="252" height="392" fill="none" stroke="#D5CFC2" stroke-width="1.5"/>
+  <text x="34" y="58" fill="#4F7C78" font-family="system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="1.5">SCIENCE FICTION</text>
+  <line x1="34" y1="74" x2="266" y2="74" stroke="#DFD9CC" stroke-width="1"/>
+  <text x="34" y="128" fill="#243447" font-family="Georgia, 'Times New Roman', serif" font-size="22" font-weight="700">Neuromancer</text>
+  <line x1="34" y1="316" x2="96" y2="316" stroke="#C5A46D" stroke-width="2.5"/>
+  <text x="34" y="348" fill="#292D32" font-family="system-ui, sans-serif" font-size="14" font-weight="600">William Gibson</text>
+  <text x="34" y="396" fill="#777777" font-family="system-ui, sans-serif" font-size="10" letter-spacing="2">BOOKWISE EDITION</text>
+</svg>

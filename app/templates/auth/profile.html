@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile — {{ app_name }}{% endblock %}
+
+{% block content %}
+<!-- Welcome Section -->
+<section class="mb-4" aria-labelledby="welcome-heading">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2">
+    <div>
+      <h1 id="welcome-heading" class="h2 fw-bold mb-1">Welcome back, {{ current_user.username }}</h1>
+      <p class="text-muted small mb-0">
+        {{ current_user.email }}
+        {% if current_user.favorite_genre %} &middot; Preferred genre: <strong>{{ current_user.favorite_genre }}</strong>{% endif %}
+        {% if current_user.is_admin %} &middot; <span class="text-dark fw-semibold">Admin</span>{% endif %}
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('main.reading_list_page') }}" class="btn btn-bw-outline btn-sm">Reading List</a>
+      <a href="{{ url_for('main.favorites_page') }}" class="btn btn-bw-outline btn-sm">Favorites</a>
+    </div>
+  </div>
+</section>
+
+<!-- Reading Statistics -->
+<section class="mb-5" aria-label="Reading statistics">
+  <div class="row g-3">
+    <div class="col-6 col-md-3">
+      <div class="bw-stat-box">
+        <div class="bw-stat-value">{{ user_reviews|length }}</div>
+        <div class="bw-stat-label">Books Reviewed</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="bw-stat-box">
+        <div class="bw-stat-value">{{ reading_books|length }}</div>
+        <div class="bw-stat-label">Books in Reading List</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="bw-stat-box">
+        <div class="bw-stat-value">{{ fav_books|length }}</div>
+        <div class="bw-stat-label">Favorite Books</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="bw-stat-box">
+        <div class="bw-stat-value">
+          {% if current_user.average_given_rating > 0 %}
+            {{ "%.1f"|format(current_user.average_given_rating) }}★
+          {% else %}
+            &mdash;
+          {% endif %}
+        </div>
+        <div class="bw-stat-label">Average Rating Given</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- My Reading List -->
+<section class="mb-5" aria-labelledby="reading-list-heading">
+  <div class="d-flex justify-content-between align-items-baseline mb-3">
+    <h2 id="reading-list-heading" class="h4 fw-bold mb-0">My Reading List</h2>
+    <a href="{{ url_for('main.reading_list_page') }}" class="small text-decoration-none fw-semibold">Manage list &rarr;</a>
+  </div>
+  {% if reading_books %}
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4">
+      {% for book in reading_books[:5] %}
+        {% set rec_reason = None %}
+        <div class="col">
+          {% include "partials/_book_card.html" %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="bw-panel p-4 text-center text-muted small">
+      Your reading list is empty. <a href="{{ url_for('main.explore') }}">Browse the catalog</a> to save books to read next.
+    </div>
+  {% endif %}
+</section>
+
+<!-- My Favorites -->
+<section class="mb-5" aria-labelledby="favorites-heading">
+  <div class="d-flex justify-content-between align-items-baseline mb-3">
+    <h2 id="favorites-heading" class="h4 fw-bold mb-0">My Favorites</h2>
+    <a href="{{ url_for('main.favorites_page') }}" class="small text-decoration-none fw-semibold">View all favorites &rarr;</a>
+  </div>
+  {% if fav_books %}
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4">
+      {% for book in fav_books[:5] %}
+        {% set rec_reason = None %}
+        <div class="col">
+          {% include "partials/_book_card.html" %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="bw-panel p-4 text-center text-muted small">
+      No favorite books yet. Mark books you enjoy on their detail page.
+    </div>
+  {% endif %}
+</section>
+
+<!-- Recently Reviewed -->
+<section class="mb-5" aria-labelledby="recent-reviews-heading">
+  <h2 id="recent-reviews-heading" class="h4 fw-bold mb-3">Recently Reviewed</h2>
+  {% if user_reviews %}
+    <div class="bw-panel p-4">
+      <div class="vstack gap-3">
+        {% for rev in user_reviews[:6] %}
+          {% set book = rev.book %}
+          <div class="d-flex gap-3 align-items-start pb-3 {% if not loop.last %}border-bottom{% endif %}">
+            <a href="{{ url_for('main.book_detail', book_id=book.id) }}" class="bw-mini-cover d-block">
+              {% include "partials/_book_cover.html" %}
+            </a>
+            <div class="flex-grow-1">
+              <div class="d-flex justify-content-between align-items-baseline gap-2">
+                <a href="{{ url_for('main.book_detail', book_id=book.id) }}" class="fw-bold text-decoration-none">{{ book.title }}</a>
+                <span class="small text-muted">{{ rev.timestamp.strftime("%b %d, %Y") }}</span>
+              </div>
+              <div class="small text-muted mb-1">
+                by {{ book.author }} &middot;
+                <span class="text-dark fw-semibold">{{ rev.rating }} / 5 <i class="bi bi-star-fill bw-star-filled" aria-hidden="true"></i></span>
+              </div>
+              <p class="small mb-0">{{ rev.review_text }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% else %}
+    <div class="bw-panel p-4 text-center text-muted small">
+      You haven't written any reviews yet.
+    </div>
+  {% endif %}
+</section>
+
+<!-- Recommended for You -->
+{% if recommendations %}
+<section class="mb-5" aria-labelledby="profile-recs-heading">
+  <div class="d-flex justify-content-between align-items-baseline mb-3">
+    <h2 id="profile-recs-heading" class="h4 fw-bold mb-0">Recommended for You</h2>
+    <a href="{{ url_for('main.recommendations_page') }}" class="small text-decoration-none fw-semibold">Explore more &rarr;</a>
+  </div>
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4">
+    {% for item in recommendations %}
+      {% set book = item.book %}
+      {% set rec_reason = item.reason %}
+      <div class="col">
+        {% include "partials/_book_card.html" %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Account Settings & Security -->
+<section aria-labelledby="settings-heading">
+  <h2 id="settings-heading" class="h4 fw-bold mb-3">Account Settings</h2>
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="bw-panel p-4 h-100">
+        <h3 class="h5 fw-bold mb-3">Profile Details</h3>
+        <form method="post" action="{{ url_for('auth.profile') }}" novalidate>
+          {{ profile_form.hidden_tag() }}
+          <div class="mb-3">
+            {{ profile_form.email.label(class="form-label small fw-semibold") }}
+            {{ profile_form.email(class="form-control" + (" is-invalid" if profile_form.email.errors else ""), type="email", required=True) }}
+            {% for err in profile_form.email.errors %}
+              <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="mb-3">
+            {{ profile_form.favorite_genre.label(class="form-label small fw-semibold") }}
+            {{ profile_form.favorite_genre(class="form-select") }}
+          </div>
+          <div class="mb-3">
+            {{ profile_form.bio.label(class="form-label small fw-semibold") }}
+            {{ profile_form.bio(class="form-control" + (" is-invalid" if profile_form.bio.errors else ""), rows=3, maxlength=300) }}
+            {% for err in profile_form.bio.errors %}
+              <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          {{ profile_form.submit(class="btn btn-bw-primary btn-sm px-3") }}
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="bw-panel p-4 h-100">
+        <h3 class="h5 fw-bold mb-3">Change Password</h3>
+        <form method="post" action="{{ url_for('auth.change_password') }}" novalidate>
+          {{ password_form.hidden_tag() }}
+          <div class="mb-3">
+            {{ password_form.current_password.label(class="form-label small fw-semibold") }}
+            {{ password_form.current_password(class="form-control" + (" is-invalid" if password_form.current_password.errors else ""), required=True) }}
+            {% for err in password_form.current_password.errors %}
+              <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="mb-3">
+            {{ password_form.new_password.label(class="form-label small fw-semibold") }}
+            {{ password_form.new_password(class="form-control" + (" is-invalid" if password_form.new_password.errors else ""), minlength=8, required=True) }}
+            {% for err in password_form.new_password.errors %}
+              <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          <div class="mb-3">
+            {{ password_form.confirm_new_password.label(class="form-label small fw-semibold") }}
+            {{ password_form.confirm_new_password(class="form-control" + (" is-invalid" if password_form.confirm_new_password.errors else ""), minlength=8, required=True) }}
+            {% for err in password_form.confirm_new_password.errors %}
+              <div class="invalid-feedback">{{ err }}</div>
+            {% endfor %}
+          </div>
+          {{ password_form.submit(class="btn btn-bw-outline btn-sm px-3") }}
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

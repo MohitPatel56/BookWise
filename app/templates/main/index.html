@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app_name }} — Discover Your Next Favorite Book{% endblock %}
+
+{% block content %}
+<!-- Hero Section with 3D Bookshelf Showcase -->
+<section class="bw-hero mb-5" aria-labelledby="hero-heading">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <h1 id="hero-heading" class="bw-hero-title">Discover your next favorite book.</h1>
+      <p class="bw-hero-subtitle mb-4">
+        Explore books, share your thoughts, and find your next great read.
+      </p>
+
+      <!-- Prominent Search Bar -->
+      <form action="{{ url_for('main.explore') }}" method="get" role="search" aria-label="Search book catalog">
+        <div class="input-group input-group-lg">
+          <input
+            type="search"
+            name="q"
+            class="form-control border-secondary-subtle"
+            placeholder="Search by title, author, genre, or ISBN..."
+            aria-label="Search books by title, author, genre, or ISBN"
+          >
+          <button class="btn btn-bw-primary px-4" type="submit">
+            <i class="bi bi-search me-1" aria-hidden="true"></i>Search
+          </button>
+        </div>
+      </form>
+      <div class="mt-3 small text-muted">
+        Browse {{ total_books }} curated books across {{ genre_rows|length }} genres &middot;
+        <a href="{{ url_for('main.explore') }}" class="text-decoration-none fw-semibold">Advanced filters</a>
+      </div>
+    </div>
+
+    {% if featured_books %}
+    <div class="col-lg-5 d-none d-lg-block">
+      <div class="bw-hero-shelf-wrap" aria-label="3D featured bookshelf showcase">
+        <div class="bw-hero-shelf">
+          {% for book in featured_books[:3] %}
+            <a href="{{ url_for('main.book_detail', book_id=book.id) }}" class="bw-shelf-book" title="{{ book.title }} by {{ book.author }}">
+              <div class="bw-shelf-book-cover">
+                {% include "partials/_book_cover.html" %}
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+        <div class="bw-shelf-plank" aria-hidden="true"></div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Personalized Recommendations for Logged-In Users -->
+{% if current_user.is_authenticated and recommendations %}
+<section class="mb-5" aria-labelledby="recs-heading">
+  <div class="d-flex justify-content-between align-items-baseline mb-3">
+    <div>
+      <h2 id="recs-heading" class="h4 fw-bold mb-0">Recommended for You</h2>
+      <p class="text-muted small mb-0">Tailored to your ratings, saved lists, and reading interests.</p>
+    </div>
+    <a href="{{ url_for('main.recommendations_page') }}" class="small text-decoration-none fw-semibold">View all &rarr;</a>
+  </div>
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4">
+    {% for item in recommendations %}
+      {% set book = item.book %}
+      {% set rec_reason = item.reason %}
+      <div class="col">
+        {% include "partials/_book_card.html" %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Featured Books -->
+{% if featured_books %}
+<section class="mb-5" aria-labelledby="featured-heading">
+  <div class="d-flex justify-content-between align-items-baseline mb-3">
+    <div>
+      <h2 id="featured-heading" class="h4 fw-bold mb-0">Featured Books</h2>
+      <p class="text-muted small mb-0">Editorially highlighted titles across diverse genres.</p>
+    </div>
+    <a href="{{ url_for('main.explore', sort='rating_desc') }}" class="small text-decoration-none fw-semibold">Explore top rated &rarr;</a>
+  </div>
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4">
+    {% for book in featured_books %}
+      {% set rec_reason = None %}
+      <div class="col">
+        {% include "partials/_book_card.html" %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Popular Books -->
+{% if popular_books %}
+<section class="mb-5" aria-labelledby="popular-heading">
+  <div class="d-flex justify-content-between align-items-baseline mb-3">
+    <div>
+      <h2 id="popular-heading" class="h4 fw-bold mb-0">Popular Books</h2>
+      <p class="text-muted small mb-0">Most discussed and highly rated by readers.</p>
+    </div>
+    <a href="{{ url_for('main.explore', sort='popular') }}" class="small text-decoration-none fw-semibold">See all popular &rarr;</a>
+  </div>
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4">
+    {% for book in popular_books %}
+      {% set rec_reason = None %}
+      <div class="col">
+        {% include "partials/_book_card.html" %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Browse by Genre -->
+{% if genre_rows %}
+<section class="mb-5" aria-labelledby="genres-heading">
+  <div class="d-flex justify-content-between align-items-baseline mb-3">
+    <div>
+      <h2 id="genres-heading" class="h4 fw-bold mb-0">Browse by Genre</h2>
+      <p class="text-muted small mb-0">Jump straight into your favorite subjects.</p>
+    </div>
+    <a href="{{ url_for('main.genres_page') }}" class="small text-decoration-none fw-semibold">All {{ genre_rows|length }} genres &rarr;</a>
+  </div>
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-2">
+    {% for genre_name, count in genre_rows[:12] %}
+      <div class="col">
+        <a href="{{ url_for('main.explore', genre=genre_name) }}" class="bw-genre-link">
+          <span class="text-truncate me-2">{{ genre_name }}</span>
+          <span class="bw-genre-count">{{ count }}</span>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Recently Added Books -->
+{% if recent_books %}
+<section class="mb-3" aria-labelledby="recent-heading">
+  <div class="d-flex justify-content-between align-items-baseline mb-3">
+    <div>
+      <h2 id="recent-heading" class="h4 fw-bold mb-0">Recently Added</h2>
+      <p class="text-muted small mb-0">Latest additions to the {{ app_name }} catalog.</p>
+    </div>
+    <a href="{{ url_for('main.explore', sort='newest') }}" class="small text-decoration-none fw-semibold">Browse newest &rarr;</a>
+  </div>
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4">
+    {% for book in recent_books %}
+      {% set rec_reason = None %}
+      <div class="col">
+        {% include "partials/_book_card.html" %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

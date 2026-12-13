@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Recommendations — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">
+      {% if current_user.is_authenticated %}Recommended for {{ current_user.username }}{% else %}Curated Recommendations{% endif %}
+    </h1>
+    <p class="text-muted small mb-0">
+      {% if current_user.is_authenticated %}
+        Combines content similarity, readers with shared taste, your favorite genre
+        {% if current_user.favorite_genre %}(<strong>{{ current_user.favorite_genre }}</strong>){% endif %}, and top-rated catalog picks.
+      {% else %}
+        Popular and highly rated books across genres. <a href="{{ url_for('auth.login') }}">Sign in</a> for personalized picks.
+      {% endif %}
+    </p>
+  </div>
+
+  <form method="get" action="{{ url_for('main.recommendations_page') }}" class="d-flex gap-2 align-items-center">
+    <label for="rec-genre" class="small text-muted text-nowrap mb-0">Focus genre:</label>
+    <select id="rec-genre" name="genre" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="">All Genres</option>
+      {% for g in genres %}
+        <option value="{{ g }}" {% if selected_genre == g %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if recommendations %}
+  <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4">
+    {% for item in recommendations %}
+      {% set book = item.book %}
+      {% set rec_reason = item.reason %}
+      <div class="col">
+        {% include "partials/_book_card.html" %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="bw-panel p-5 text-center">
+    <h2 class="h5 fw-bold">No eligible recommendations yet</h2>
+    <p class="text-muted small mb-3">Explore the full catalog to discover and rate books.</p>
+    <a href="{{ url_for('main.explore') }}" class="btn btn-bw-primary btn-sm">Explore Books</a>
+  </div>
+{% endif %}
+{% endblock %}

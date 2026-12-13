@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}Edit {{ book.title }}{% else %}Add New Book{% endif %} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h3 fw-bold mb-0">{% if is_edit %}Edit Book{% else %}Add New Book{% endif %}</h1>
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-bw-outline btn-sm">Back to Dashboard</a>
+    </div>
+
+    <div class="bw-panel p-4">
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="row g-3">
+          <div class="col-md-6">
+            {{ form.title.label(class="form-label small fw-semibold") }}
+            {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), required=True) }}
+            {% for err in form.title.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.author.label(class="form-label small fw-semibold") }}
+            {{ form.author(class="form-control" + (" is-invalid" if form.author.errors else ""), required=True) }}
+            {% for err in form.author.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-4">
+            {{ form.genre.label(class="form-label small fw-semibold") }}
+            {{ form.genre(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.language.label(class="form-label small fw-semibold") }}
+            {{ form.language(class="form-select") }}
+          </div>
+          <div class="col-md-4">
+            {{ form.publisher.label(class="form-label small fw-semibold") }}
+            {{ form.publisher(class="form-control", placeholder="Optional") }}
+          </div>
+          <div class="col-md-3">
+            {{ form.pages.label(class="form-label small fw-semibold") }}
+            {{ form.pages(class="form-control" + (" is-invalid" if form.pages.errors else ""), min=1, max=15000) }}
+            {% for err in form.pages.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-3">
+            {{ form.pub_year.label(class="form-label small fw-semibold") }}
+            {{ form.pub_year(class="form-control" + (" is-invalid" if form.pub_year.errors else ""), min=1000, max=2100) }}
+            {% for err in form.pub_year.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.isbn.label(class="form-label small fw-semibold") }}
+            {{ form.isbn(class="form-control", placeholder="978...") }}
+          </div>
+          <div class="col-12">
+            {{ form.cover_url.label(class="form-label small fw-semibold") }}
+            {{ form.cover_url(class="form-control", placeholder="https://... or leave blank for a neutral typographic cover") }}
+          </div>
+          <div class="col-12">
+            {{ form.description.label(class="form-label small fw-semibold") }}
+            {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=5, minlength=20, required=True) }}
+            {% for err in form.description.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+          {{ form.submit(class="btn btn-bw-primary px-4") }}
+          <a href="{{ url_for('admin.dashboard') }}" class="btn btn-bw-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

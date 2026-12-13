@@ -1,0 +1,42 @@
+<article class="bw-book-card">
+  <a href="{{ url_for('main.book_detail', book_id=book.id) }}" class="bw-cover-frame text-decoration-none" aria-label="View details for {{ book.title }}">
+    <div class="bw-card-3d-book">
+      <div class="bw-card-3d-face">
+        {% include "partials/_book_cover.html" %}
+      </div>
+    </div>
+  </a>
+
+  <div class="bw-book-body">
+    <div class="bw-book-genre">{{ book.genre }}</div>
+
+    {% if rec_reason %}
+      <div class="bw-rec-reason" title="{{ rec_reason }}">{{ rec_reason }}</div>
+    {% endif %}
+
+    <h3 class="bw-book-title">
+      <a href="{{ url_for('main.book_detail', book_id=book.id) }}" class="text-decoration-none stretched-link">
+        {{ book.title }}
+      </a>
+    </h3>
+
+    <div class="bw-book-author">
+      {{ book.author }}{% if book.pub_year %} &middot; {{ book.pub_year }}{% endif %}
+    </div>
+
+    <div class="bw-book-meta">
+      <div aria-label="Rating {{ book.average_rating }} out of 5">
+        {% if book.average_rating > 0 %}
+          <i class="bi bi-star-fill bw-star-filled me-1" aria-hidden="true"></i>
+          <span class="fw-semibold">{{ "%.1f"|format(book.average_rating) }}</span>
+          {% if book.total_ratings_count > 0 %}
+            <span class="text-muted">({{ book.total_ratings_count }})</span>
+          {% endif %}
+        {% else %}
+          <span class="text-muted">No ratings</span>
+        {% endif %}
+      </div>
+      <span class="text-muted small">View Details</span>
+    </div>
+  </div>
+</article>
